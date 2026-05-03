@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: openim-server
+    runtime: image
+    repo: https://github.com/ecchjdujjlfhrg-crypto/openim-server
+    plan: free
+    dockerCompose:
+      - docker-compose.yml
