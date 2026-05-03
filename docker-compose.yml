@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: always
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - openim-network
+
+  redis:
+    image: redis:7.0.0
+    restart: always
+    networks:
+      - openim-network
+
+  minio:
+    image: minio/minio:RELEASE.2024-01-11T07-46-16Z
+    command: server /data --console-address ":9090"
+    restart: always
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    networks:
+      - openim-network
+
+  openim-server:
+    image: openim/openim-server:latest
+    restart: always
+    ports:
+      - "10001:10001"
+      - "10002:10002"
+      - "10008:10008"
+      - "10009:10009"
+    depends_on:
+      - mongo
+      - redis
+      - minio
+    environment:
+      MONGO_URI: "mongodb://mongo:27017"
+      REDIS_ADDR: "redis:6379"
+      MINIO_ENDPOINT: "minio:9000"
+      MINIO_ACCESS_KEY_ID: "minioadmin"
+      MINIO_SECRET_ACCESS_KEY: "minioadmin"
+    networks:
+      - openim-network
+
+  openim-web:
+    image: openim/openim-web-front:release-v3.8.3
+    restart: always
+    ports:
+      - "11001:80"
+    depends_on:
+      - openim-server
+    networks:
+      - openim-network
+
+volumes:
+  mongo-data:
+  minio-data:
+
+networks:
+  openim-network:
+    driver: bridge
